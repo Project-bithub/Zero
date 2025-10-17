@@ -1,0 +1,313 @@
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/x2zu/OPEN-SOURCE-UI-ROBLOX/refs/heads/main/X2ZU%20UI%20ROBLOX%20OPEN%20SOURCE/DummyUi-leak-by-x2zu/fetching-main/Tools/Framework.luau"))()
+
+local Window = Library:Window({
+    Title = "Zerox Hub | Premium​",
+    Desc = "Premium​ script​ Hub",
+    Icon = 105059922903197,
+    Theme = "Dark",
+    Config = {
+        Keybind = Enum.KeyCode.LeftControl,
+        Size = UDim2.new(0, 520, 0, 400)
+    },
+    CloseUIButton = {
+        Enabled = true,
+        Text = "Z"
+    }
+})
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- ========================== TELEPORT / ESP ==========================
+local TabTeleport = Window:Tab({Title = "Teleport", Icon = "location"})
+TabTeleport:Section({Title = "ESP, Teleport & FOV"})
+
+local ESPEnabled = false
+local ESPConnections = {}
+
+local function createESP(player)
+    if player.Character and player.Character:FindFirstChild("Head") and not player.Character.Head:FindFirstChild("VsNameTag") then
+        local BillboardGui = Instance.new("BillboardGui")
+        BillboardGui.Name = "VsNameTag"
+        BillboardGui.AlwaysOnTop = true
+        BillboardGui.Size = UDim2.new(0, 200, 0, 50)
+        BillboardGui.StudsOffset = Vector3.new(0, 3, 0)
+        BillboardGui.Parent = player.Character.Head
+
+        local TextLabel = Instance.new("TextLabel")
+        TextLabel.Text = player.DisplayName .. " (" .. player.Name .. ")"
+        TextLabel.Size = UDim2.new(1, 0, 1, 0)
+        TextLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+        TextLabel.TextStrokeTransparency = 0.5
+        TextLabel.TextScaled = true
+        TextLabel.BackgroundTransparency = 1
+        TextLabel.Font = Enum.Font.GothamBold
+        TextLabel.Parent = BillboardGui
+    end
+end
+
+local function removeESP(player)
+    if player.Character and player.Character:FindFirstChild("Head") and player.Character.Head:FindFirstChild("VsNameTag") then
+        player.Character.Head.VsNameTag:Destroy()
+    end
+end
+
+local function toggleESP(state)
+    ESPEnabled = state
+    if state then
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer then
+                createESP(player)
+            end
+        end
+        ESPConnections["PlayerAdded"] = Players.PlayerAdded:Connect(function(player)
+            player.CharacterAdded:Connect(function()
+                task.wait(1)
+                if ESPEnabled then
+                    createESP(player)
+                end
+            end)
+        end)
+        ESPConnections["PlayerRemoving"] = Players.PlayerRemoving:Connect(removeESP)
+    else
+        for _, player in pairs(Players:GetPlayers()) do
+            removeESP(player)
+        end
+        for _, c in pairs(ESPConnections) do
+            c:Disconnect()
+        end
+        ESPConnections = {}
+    end
+end
+
+TabTeleport:Toggle({
+    Title = "esp",
+    Desc = "ESP",
+    Value = false,
+    Callback = function(v)
+        toggleESP(v)
+        Window:Notify({
+            Title = "ESP",
+            Desc = v and "Enabled" or "Disabled",
+            Time = 2
+        })
+    end
+})
+
+-- Teleport
+local selectedPlayer = nil
+local function getPlayerList()
+    local list = {}
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            table.insert(list, p.Name)
+        end
+    end
+    return list
+end
+
+local PlayerDropdown = TabTeleport:Dropdown({
+    Title = "Select Player",
+    List = getPlayerList(),
+    Value = "",
+    Callback = function(choice)
+        selectedPlayer = choice
+    end
+})
+
+TabTeleport:Button({
+    Title = "รีเซ็ตชื่อ",
+    Desc = "อัปเดตรายชื่อผู้เล่น",
+    Callback = function()
+        PlayerDropdown:Refresh(getPlayerList())
+        Window:Notify({Title = "Player List", Desc = "Updated!", Time = 2})
+    end
+})
+
+TabTeleport:Button({
+    Title = "วาปไปหา",
+    Desc = "เลือกผู้เล่นแล้ววาปไป",
+    Callback = function()
+        if not selectedPlayer then
+            return Window:Notify({Title = "Teleport", Desc = "Select a player first!", Time = 3})
+        end
+        local target = Players:FindFirstChild(selectedPlayer)
+        if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+            LocalPlayer.Character:MoveTo(target.Character.HumanoidRootPart.Position + Vector3.new(0, 3, 0))
+            Window:Notify({Title = "Teleport", Desc = "Teleported to " .. target.Name, Time = 3})
+        end
+    end
+})
+
+
+local TabPlayer = Window:Tab({Title = "Player", Icon = "user"})
+TabPlayer:Section({Title = "Movement & Noclip"})
+
+local WalkSpeed = 16
+local JumpPower = 50
+local InfiniteJump = false
+local Noclip = false
+
+TabPlayer:Slider({
+    Title = "วิ่งไว",
+    Min = 16,
+    Max = 200,
+    Value = 16,
+    Callback = function(v)
+        WalkSpeed = v
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            LocalPlayer.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = v
+        end
+    end
+})
+
+TabPlayer:Slider({
+    Title = "กระโดดสูง",
+    Min = 50,
+    Max = 300,
+    Value = 50,
+    Callback = function(v)
+        JumpPower = v
+        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            LocalPlayer.Character:FindFirstChildOfClass("Humanoid").JumpPower = v
+        end
+    end
+})
+
+UserInputService.JumpRequest:Connect(function()
+    if InfiniteJump and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+        LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+TabPlayer:Toggle({
+    Title = "กระโดดไม่จำกัด",
+    Desc = "หีสะอาด",
+    Value = false,
+    Callback = function(v)
+        InfiniteJump = v
+    end
+})
+
+RunService.Stepped:Connect(function()
+    if Noclip and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+TabPlayer:Toggle({
+    Title = "เดินทะลุ",
+    Desc = "เปิด/ปิด Noclip",
+    Value = false,
+    Callback = function(v)
+        Noclip = v
+    end
+})
+
+
+local FOV = 120
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Thickness = 2
+FOVCircle.Radius = FOV
+FOVCircle.Filled = false
+FOVCircle.Visible = false
+
+local AimbotEnabled = false
+local Smoothness = 0.15
+local hueFOV = 0
+local ESPLineTable = {}
+
+local function getClosestPlayerInFOV()
+    local closestPlayer = nil
+    local shortestDistance = math.huge
+    local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+            local headPos, onScreen = Camera:WorldToViewportPoint(player.Character.Head.Position)
+            if onScreen then
+                local screenPos = Vector2.new(headPos.X, headPos.Y)
+                local distance = (screenPos - center).Magnitude
+                if distance <= FOV and distance < shortestDistance then
+                    shortestDistance = distance
+                    closestPlayer = player
+                end
+            end
+        end
+    end
+    return closestPlayer
+end
+
+RunService.RenderStepped:Connect(function()
+    
+    hueFOV = (hueFOV + 1) % 360
+    FOVCircle.Color = Color3.fromHSV(hueFOV/360,1,1)
+    FOVCircle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+
+    
+    for _, line in pairs(ESPLineTable) do
+        line:Remove()
+    end
+    ESPLineTable = {}
+
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Head") then
+        local myHeadPos = Camera:WorldToViewportPoint(LocalPlayer.Character.Head.Position)
+
+        
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("Head") then
+                local headPos, onScreen = Camera:WorldToViewportPoint(plr.Character.Head.Position)
+                if onScreen then
+                    local screenPos = Vector2.new(headPos.X, headPos.Y)
+                    local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+                    local distance = (screenPos - center).Magnitude
+                    if distance <= FOV then
+                        local line = Drawing.new("Line")
+                        line.From = Vector2.new(myHeadPos.X, myHeadPos.Y)
+                        line.To = screenPos
+                        line.Thickness = 2
+                        line.Color = Color3.fromHSV((tick()*0.2)%1,1,1)
+                        line.Visible = true
+                        table.insert(ESPLineTable, line)
+                    end
+                end
+            end
+        end
+
+        
+        if AimbotEnabled then
+            local target = getClosestPlayerInFOV()
+            if target and target.Character and target.Character:FindFirstChild("Head") then
+                local targetCFrame = CFrame.new(Camera.CFrame.Position, target.Character.Head.Position)
+                Camera.CFrame = Camera.CFrame:Lerp(targetCFrame, Smoothness)
+            end
+        end
+    end
+end)
+
+TabTeleport:Toggle({
+    Title = "ล็อคหัว",
+    Desc = "ล็อคหี",
+    Value = false,
+    Callback = function(v)
+        AimbotEnabled = v
+        FOVCircle.Visible = v
+        Window:Notify({
+            Title = "Aimbot",
+            Desc = v and "Enabled" or "Disabled",
+            Time = 2
+        })
+    end
+})
+
+Window:Notify({
+    Title = "Vs Hub | Premium",
+    Desc = "Loaded Successfully ✅",
+    Time = 4
+})
